@@ -103,7 +103,8 @@ returns rol_equipo language sql stable security definer set search_path = public
   select coalesce(
     (select m.rol from repositorios r join miembros_equipo m on m.equipo_id = r.equipo_id
      where r.id = p_repo and m.usuario_id = auth.uid()),
-    (select 'observador'::rol_equipo from repositorios r join equipos e on e.id = r.equipo_id
+    -- ::text primero: el valor se resuelve al ejecutar, así esta migración se puede repetir tras la 012.
+    (select 'observador'::text::rol_equipo from repositorios r join equipos e on e.id = r.equipo_id
      where r.id = p_repo and e.creado_por = auth.uid())
   );
 $$;

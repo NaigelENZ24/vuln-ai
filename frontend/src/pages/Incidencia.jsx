@@ -168,7 +168,7 @@ export default function Incidencia() {
             <LoaderCircle size={18} aria-hidden="true" />
             <p>
               {inc.descarte_solicitado
-                ? `En revisión del administrador: ${inc.asignado?.nombre ?? 'el colaborador'} indicó que no es una vulnerabilidad («${inc.motivo_descarte}»). No se re-analiza ni se usa la IA.`
+                ? `En revisión del líder del equipo: ${inc.asignado?.nombre ?? 'el colaborador'} indicó que no es una vulnerabilidad («${inc.motivo_descarte}»). No se re-analiza ni se usa la IA.`
                 : `Verificando: Centinela revisa solo ${inc.archivo}, no todo el repositorio. Esta página se actualiza sola.`}
             </p>
           </div>
@@ -180,7 +180,7 @@ export default function Incidencia() {
         )}
 
         {inc.estado === 'descartada' ? (
-          <p className="panel__aviso panel__aviso--suelto">Descartada por el administrador: «{inc.motivo_descarte}»</p>
+          <p className="panel__aviso panel__aviso--suelto">El líder del equipo la marcó como no vulnerabilidad: «{inc.motivo_descarte}»</p>
         ) : (
           <ol className="inc-pasos" aria-label="Estado">
             {PASOS.map((s, i) => (
@@ -322,7 +322,7 @@ export default function Incidencia() {
                   <form className="comentar" onSubmit={pedirDescarte}>
                     <label htmlFor="motivo" className="celda-sec">
                       ¿Por qué no es una vulnerabilidad? (falso positivo o riesgo aceptado). Pasará a revisión del
-                      administrador.
+                      líder del equipo.
                     </label>
                     <textarea id="motivo" rows={3} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
                     <span className="acciones-fila">

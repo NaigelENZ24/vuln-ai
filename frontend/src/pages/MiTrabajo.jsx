@@ -12,7 +12,7 @@ import '../styles/analisis.css'
 import '../styles/equipos.css'
 import Esqueleto from '../components/Esqueleto.jsx'
 
-const ROLES = { colaborador: 'Colaborador', observador: 'Observador (solo lectura)' }
+const ROLES = { colaborador: 'Colaborador' }
 
 function FilaIncidencia({ inc, children }) {
   const p = plazo(inc)
@@ -72,7 +72,7 @@ export default function MiTrabajo() {
     }
   }, [datos, equiposColab])
 
-  // Repositorios de los equipos donde es colaborador (no los de observador).
+  // Repositorios de los equipos donde es colaborador.
   const reposColab = datos
     ? Object.keys(datos.principales).filter((r) => equiposColab.some((e) => e.equipo_id === datos.equipoDe[r]))
     : []
@@ -142,8 +142,8 @@ export default function MiTrabajo() {
             <h2>No tienes vulnerabilidades asignadas</h2>
             <p>
               {libres.length > 0
-                ? 'Puedes tomar una de las disponibles de abajo, o esperar a que el administrador te asigne.'
-                : 'Cuando el administrador te asigne una, aparecerá aquí con lo que debes corregir y en qué orden.'}
+                ? 'Puedes tomar una de las disponibles de abajo, o esperar a que el líder del equipo te asigne.'
+                : 'Cuando el líder del equipo te asigne una, aparecerá aquí con lo que debes corregir y en qué orden.'}
             </p>
           </section>
         )}

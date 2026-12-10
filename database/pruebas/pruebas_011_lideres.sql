@@ -148,6 +148,25 @@ do $$ begin
 exception when others then if sqlerrm like 'FALLO%' then raise; end if; end $$;
 insert into repositorios (usuario_id, url, nombre) values ('00000000-0000-0000-0000-0000000011d1', 'https://github.com/x/y', 'x/y');
 
+-- «No es una vulnerabilidad»: lo resuelve el líder de SU equipo; otro desarrollador no.
+reset role;
+insert into incidencias (id, repositorio_id, rama, huella, regla_id, archivo, severidad, estado, descarte_solicitado, motivo_descarte)
+values ('31000000-0000-0000-0000-000000000012', '11000000-0000-0000-0000-000000000011', 'main', 'h12', 'B105', 'b.py', 'bajo',
+        'en_revision', true, 'Es una clave de prueba, no se usa en producción');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000011d1', false);
+do $$ begin
+  perform resolver_descarte('31000000-0000-0000-0000-000000000012', true);
+  raise exception 'FALLO: un ajeno resolvió la revisión';
+exception when others then if sqlerrm like 'FALLO%' then raise; end if; end $$;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000011b1', false);
+select resolver_descarte('31000000-0000-0000-0000-000000000012', true);
+reset role;
+do $$ begin
+  if (select estado::text || '/' || motivo_cierre::text from incidencias where id = '31000000-0000-0000-0000-000000000012') <> 'resuelta/descartada'
+  then raise exception 'FALLO: el líder no pudo marcarla como resuelta'; end if;
+end $$;
+
 -- Asistente: el líder lee la conversación de su equipo, no la del equipo del admin.
 reset role;
 insert into chat_equipo (equipo_id, autor, contenido) values (current_setting('prueba.eq')::uuid, 'ia', 'del lider');
@@ -172,5 +191,20 @@ do $$ begin
     or (select cupo_equipos from perfiles where id = '00000000-0000-0000-0000-0000000011d1') <> 0
   then raise exception 'FALLO: el rechazo no quedó bien'; end if;
 end $$;
+
+-- 012: nadie entra al equipo con otro papel que colaborador; el líder lee sus repositorios como 'lider'.
+do $$ begin
+  insert into miembros_equipo (equipo_id, usuario_id, rol)
+  select id, '00000000-0000-0000-0000-0000000011d1', 'lider' from equipos where nombre = 'Equipo L';
+  raise exception 'FALLO: un miembro quedó con papel lider';
+exception when check_violation then null; end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000011b1', false);
+do $$ begin
+  if rol_en_repo('11000000-0000-0000-0000-000000000011') is distinct from 'lider' then
+    raise exception 'FALLO: el líder no lee como lider';
+  end if;
+end $$;
+reset role;
 
 select 'TODAS LAS PRUEBAS DE LA 011 PASARON' as resultado;

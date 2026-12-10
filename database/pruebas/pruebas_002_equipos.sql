@@ -74,13 +74,13 @@ do $$ begin
     raise exception 'FALLO: codigo reutilizado';
   exception when others then if sqlerrm like 'FALLO%' then raise; end if; end;
   -- un miembro no puede cambiarse el rol ni agregar miembros
-  update miembros_equipo set rol = 'observador' where usuario_id = auth.uid();
+  update miembros_equipo set rol = 'lider' where usuario_id = auth.uid();
   if (select rol from miembros_equipo where usuario_id = auth.uid()) <> 'colaborador' then raise exception 'FALLO: miembro cambio su rol'; end if;
 end $$;
 
 -- 5. Cuenta sin correo verificado no puede aceptar aunque tenga invitación.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
-insert into t select 'codigo2', crear_invitacion('20000000-0000-0000-0000-000000000001', 'novalida@x.com', 'observador');
+insert into t select 'codigo2', crear_invitacion('20000000-0000-0000-0000-000000000001', 'novalida@x.com', 'colaborador');
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000d', false);
 do $$ begin
   perform aceptar_invitacion((select valor from t where clave = 'codigo2'));
@@ -89,7 +89,7 @@ exception when others then if sqlerrm like 'FALLO%' then raise; end if; end $$;
 
 -- 6. Reenviar: la invitación anterior queda revocada y solo hay una pendiente.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
-select crear_invitacion('20000000-0000-0000-0000-000000000001', 'novalida@x.com', 'observador') is not null as reenviada;
+select crear_invitacion('20000000-0000-0000-0000-000000000001', 'novalida@x.com', 'colaborador') is not null as reenviada;
 do $$ begin
   if (select count(*) from invitaciones where correo = 'novalida@x.com' and revocada_en is null and aceptada_en is null) <> 1
     then raise exception 'FALLO: mas de una pendiente'; end if;

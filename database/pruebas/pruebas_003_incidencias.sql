@@ -3,15 +3,14 @@
 insert into auth.users (id, email, email_confirmed_at) values
   ('00000000-0000-0000-0000-0000000000a1', 'admin3@x.com', now()),
   ('00000000-0000-0000-0000-0000000000b1', 'colab@x.com', now()),
-  ('00000000-0000-0000-0000-0000000000c1', 'obs@x.com', now()),
+  ('00000000-0000-0000-0000-0000000000c1', 'lider3@x.com', now()),
   ('00000000-0000-0000-0000-0000000000d1', 'fuera@x.com', now());
 update perfiles set rol = 'administrador' where correo = 'admin3@x.com';
 
 insert into equipos (id, nombre, creado_por) values
-  ('20000000-0000-0000-0000-0000000000e1', 'Equipo 3', '00000000-0000-0000-0000-0000000000a1');
+  ('20000000-0000-0000-0000-0000000000e1', 'Equipo 3', '00000000-0000-0000-0000-0000000000c1');
 insert into miembros_equipo (equipo_id, usuario_id, rol) values
-  ('20000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000b1', 'colaborador'),
-  ('20000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000c1', 'observador');
+  ('20000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000b1', 'colaborador');
 insert into repositorios (id, usuario_id, url, nombre, equipo_id) values
   ('10000000-0000-0000-0000-0000000000e1', '00000000-0000-0000-0000-0000000000a1', 'https://github.com/e/tres', 'e/tres', '20000000-0000-0000-0000-0000000000e1');
 insert into ramas_vigiladas (repositorio_id, rama, es_principal) values
@@ -35,18 +34,16 @@ do $$ begin
   if (select count(*) from ramas_vigiladas) <> 0 then raise exception 'FALLO: intruso ve ramas'; end if;
 end $$;
 
--- 2. El observador lee, pero no actúa ni comenta.
+-- 2. El líder del equipo (creado_por) lee, pero no toma ni comenta.
 select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000c1', false);
 do $$ begin
-  if (select count(*) from incidencias) <> 5 then raise exception 'FALLO: observador no ve las incidencias'; end if;
+  if (select count(*) from incidencias) <> 5 then raise exception 'FALLO: el lider no ve las incidencias'; end if;
   begin
     perform cambiar_estado('30000000-0000-0000-0000-000000000001', 'tomar');
-    raise exception 'FALLO: observador tomo una incidencia';
+    raise exception 'FALLO: el lider tomo una incidencia';
   exception when others then if sqlerrm like 'FALLO%' then raise; end if; end;
-  begin
-    insert into comentarios (incidencia_id, texto) values ('30000000-0000-0000-0000-000000000001', 'hola');
-    raise exception 'FALLO: observador comento';
-  exception when insufficient_privilege then null; end;
+  -- Comentar sí puede: lo permite la política comentarios_insert_lider de la 011.
+  insert into comentarios (incidencia_id, autor_id, texto) values ('30000000-0000-0000-0000-000000000001', auth.uid(), 'hola');
 end $$;
 
 -- 3. El colaborador toma hasta el límite (3) y la cuarta falla.
@@ -100,7 +97,7 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1
 do $$ begin
   begin
     perform asignar_incidencia('30000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-0000000000c1');
-    raise exception 'FALLO: asigno a un observador';
+    raise exception 'FALLO: asigno al lider, que no es colaborador';
   exception when others then if sqlerrm like 'FALLO%' then raise; end if; end;
   perform asignar_incidencia('30000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-0000000000b1');
   -- aprobar: queda RESUELTA (motivo descartada); rechazar: vuelve a EN CORRECCIÓN

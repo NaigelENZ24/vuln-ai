@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { validarCorreo, validarGithub } from '../utils/validaciones.js'
 
-// Fila de la tabla en modo edición. En un miembro se editan rol, GitHub y la rama de trabajo por repositorio
+// Fila de la tabla en modo edición. En un miembro se editan GitHub y la rama de trabajo por repositorio
 // (nombre y correo son de su cuenta); en una invitación pendiente también el correo.
 export default function EdicionColaborador({ fila, repos, columnas = 6, onGuardar, onCancelar }) {
   const esInvitacion = fila.tipo === 'invitacion'
   const [correo, setCorreo] = useState(fila.correo)
-  const [rol, setRol] = useState(fila.rol)
   const [github, setGithub] = useState(fila.github ?? '')
   // { repoId: id de la rama elegida, '' = la principal }
   const [ramas, setRamas] = useState(() =>
@@ -24,12 +23,12 @@ export default function EdicionColaborador({ fila, repos, columnas = 6, onGuarda
     }
     setGuardando(true)
     setError('')
-    const { error: errorBase } = await onGuardar({ correo: correo.trim().toLowerCase(), rol, github, ramas })
+    const { error: errorBase } = await onGuardar({ correo: correo.trim().toLowerCase(), github, ramas })
     setGuardando(false)
     if (errorBase) setError(errorBase)
   }
 
-  const conRamas = !esInvitacion && rol === 'colaborador' && repos.length > 0
+  const conRamas = !esInvitacion && repos.length > 0
 
   return (
     <tr className="fila-edicion">
@@ -47,13 +46,6 @@ export default function EdicionColaborador({ fila, repos, columnas = 6, onGuarda
                 <span className="celda-sec">{fila.correo} · el nombre y el correo los cambia la persona en su cuenta</span>
               </p>
             )}
-            <label className="eq-campo">
-              Rol
-              <select value={rol} onChange={(e) => setRol(e.target.value)}>
-                <option value="colaborador">Colaborador</option>
-                <option value="observador">Observador</option>
-              </select>
-            </label>
             <label className="eq-campo eq-campo--ancho">
               Usuario de GitHub
               <input value={github} onChange={(e) => setGithub(e.target.value)} placeholder="usuario" maxLength={39} />

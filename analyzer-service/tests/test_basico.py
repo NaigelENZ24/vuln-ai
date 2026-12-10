@@ -250,7 +250,6 @@ class PruebasBasicas(unittest.TestCase):
             {"usuario_id": "ana", "rol": "colaborador", "perfiles": {"nombre": "Ana"},
              "miembro_ramas": [{"repositorio_id": "r1", "ramas_vigiladas": {"rama": "dev"}}]},
             {"usuario_id": "luis", "rol": "colaborador", "perfiles": {"nombre": "Luis"}, "miembro_ramas": []},
-            {"usuario_id": "tuto", "rol": "observador", "perfiles": {"nombre": "Tutora"}, "miembro_ramas": []},
         ]
         ramas = [{"repositorio_id": "r1", "rama": "main", "es_principal": True, "repositorios": {"nombre": "e/app"}},
                  {"repositorio_id": "r1", "rama": "dev", "es_principal": False, "repositorios": {"nombre": "e/app"}}]
@@ -271,7 +270,6 @@ class PruebasBasicas(unittest.TestCase):
         self.assertEqual((personas["Ana"]["asignadas"], personas["Ana"]["resueltas_30_dias"]), (1, 1))
         self.assertEqual(personas["Ana"]["trabaja_en"], ["e/app · dev"])
         self.assertEqual(personas["Luis"]["trabaja_en"], ["e/app · main"])   # sin elección: la principal
-        self.assertEqual(personas["Tutora"]["trabaja_en"], [])
         dev = next(r for r in c["ramas"] if r["rama"] == "dev")
         self.assertEqual(dev["frente_a_la_principal"], {"nuevas": 1, "nuevas_altas": 1, "corregidas": 1})  # h9 nueva; h2 no está en dev
         self.assertEqual((c["totales"]["vencidas"], c["totales"]["sin_asignar"], c["totales"]["resueltas_30_dias"]), (1, 1, 1))

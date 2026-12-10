@@ -51,7 +51,7 @@ export default function Invitacion() {
             </span>
             <h1>Esta invitación no es válida o expiró</h1>
             <p>
-              Si esperabas unirte a un equipo, pide al administrador una invitación nueva para{' '}
+              Si esperabas unirte a un equipo, pide al líder del equipo una invitación nueva para{' '}
               <strong>{usuario?.email}</strong>, el correo con el que iniciaste sesión.
             </p>
             <Link className="btn-primario" to="/">

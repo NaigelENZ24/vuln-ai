@@ -23,7 +23,7 @@ import { formatearFecha } from '../utils/formato.js'
 import { cargaDe, diasDesde, ramaDeTrabajo } from '../utils/incidencias.js'
 import { ORDEN_NIVEL } from '../utils/severidad.js'
 
-const ROLES = { colaborador: 'Colaborador', observador: 'Observador' }
+const ROLES = { colaborador: 'Colaborador' }
 const COLUMNAS = 11
 const ORDENES = {
   asignadas: { titulo: 'Más incidencias asignadas', valor: (f) => -f.carga.asignadas },
@@ -168,7 +168,7 @@ export default function ColaboradoresEquipo({ equipoId, datos, nombreRama, princ
 
   async function reenviar(f) {
     setAviso('')
-    const { data, error: fallo } = await crearInvitacion({ equipoId, correo: f.correo, rol: f.rol, github: f.github ?? '' })
+    const { data, error: fallo } = await crearInvitacion({ equipoId, correo: f.correo, github: f.github ?? '' })
     if (fallo) setAviso(fallo)
     else {
       mostrarYEnviar(f.correo, data)
@@ -176,24 +176,24 @@ export default function ColaboradoresEquipo({ equipoId, datos, nombreRama, princ
     }
   }
 
-  async function guardarEdicion(f, { correo, rol, github, ramas }) {
+  async function guardarEdicion(f, { correo, github, ramas }) {
     let r
     if (f.tipo === 'miembro') {
-      r = await actualizarMiembro({ equipoId, usuarioId: f.clave, rol, github })
+      r = await actualizarMiembro({ equipoId, usuarioId: f.clave, github })
       // Solo los repos donde cambió la rama; '' = vuelve a la principal.
-      for (const [repositorioId, ramaId] of Object.entries(rol === 'colaborador' ? ramas : {})) {
+      for (const [repositorioId, ramaId] of Object.entries(ramas)) {
         if (r.error || ramaId === (f.ramasIds[repositorioId] ?? '')) continue
         r = await asignarRama({ usuarioId: f.clave, repositorioId, ramaId })
       }
     } else if (correo !== f.correo) {
       // El código va ligado al correo: se crea una invitación nueva y luego se anula la anterior.
-      r = await crearInvitacion({ equipoId, correo, rol, github })
+      r = await crearInvitacion({ equipoId, correo, github })
       if (!r.error) {
         mostrarYEnviar(correo, r.data)
         r = await revocarInvitacion(f.clave)
       }
     } else {
-      r = await actualizarInvitacion({ id: f.clave, rol, github })
+      r = await actualizarInvitacion({ id: f.clave, github })
     }
     if (!r.error) {
       setEditando(null)
@@ -328,7 +328,6 @@ export default function ColaboradoresEquipo({ equipoId, datos, nombreRama, princ
             <select value={filtroRol} onChange={(e) => setFiltroRol(e.target.value)}>
               <option value="todos">Todos</option>
               <option value="colaborador">Colaboradores</option>
-              <option value="observador">Observadores</option>
               <option value="pendiente">Invitaciones pendientes</option>
             </select>
           </label>

@@ -35,6 +35,8 @@ app = FastAPI(title="Centinela - servicio de análisis", lifespan=ciclo_de_vida)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[ALLOWED_ORIGIN],
+    # Solo en local: admin.localhost, lider.localhost... guardan cada uno su sesión, para probar varios roles a la vez.
+    allow_origin_regex=r"http://[a-z0-9-]+\.localhost:\d+" if "//localhost" in ALLOWED_ORIGIN else None,
     allow_methods=["POST"],
     allow_headers=["Authorization", "Content-Type"],
 )

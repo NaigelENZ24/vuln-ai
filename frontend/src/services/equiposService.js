@@ -89,11 +89,11 @@ export const colaboradoresDe = compartir(async function colaboradoresDe(equipoId
 })
 
 // Devuelve el código una sola vez; en la base solo queda su hash.
-export async function crearInvitacion({ equipoId, correo, rol, github }) {
+// Todos entran como colaboradores: la base pone ese papel por defecto.
+export async function crearInvitacion({ equipoId, correo, github }) {
   const r = await supabase.rpc('crear_invitacion', {
     p_equipo: equipoId,
     p_correo: correo.trim(),
-    p_rol: rol,
     p_github: github.trim() || null,
   })
   return resultado(r, 'No se pudo crear la invitación.', 'crearInvitacion')
@@ -104,20 +104,20 @@ export async function revocarInvitacion(id) {
   return resultado(r, 'No se pudo revocar la invitación.', 'revocarInvitacion')
 }
 
-// El nombre y el correo de un miembro son de su cuenta: el admin solo cambia rol y usuario de GitHub.
-export async function actualizarMiembro({ equipoId, usuarioId, rol, github }) {
+// El nombre y el correo de un miembro son de su cuenta: el admin solo cambia su usuario de GitHub.
+export async function actualizarMiembro({ equipoId, usuarioId, github }) {
   const r = await supabase
     .from('miembros_equipo')
-    .update({ rol, github_usuario: github.trim() || null })
+    .update({ github_usuario: github.trim() || null })
     .eq('equipo_id', equipoId)
     .eq('usuario_id', usuarioId)
   return resultado(r, 'No se pudieron guardar los cambios.', 'actualizarMiembro')
 }
 
-export async function actualizarInvitacion({ id, rol, github }) {
+export async function actualizarInvitacion({ id, github }) {
   const r = await supabase
     .from('invitaciones')
-    .update({ rol, github_usuario: github.trim() || null })
+    .update({ github_usuario: github.trim() || null })
     .eq('id', id)
   return resultado(r, 'No se pudieron guardar los cambios.', 'actualizarInvitacion')
 }

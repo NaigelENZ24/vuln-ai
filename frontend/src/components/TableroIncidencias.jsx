@@ -202,7 +202,7 @@ export default function TableroIncidencias({ equipoId, colaboradores, principale
           <span className="texto-ok">{textoCierre(i)}</span>
         ) : (
           <label className="tarjeta-inc__asignar">
-            <span className="sr-only">Responsable (el administrador libera o pasa a otro)</span>
+            <span className="sr-only">Responsable (el líder libera o pasa a otro)</span>
             <select
               title="Liberar o pasar a otro colaborador"
               value={i.asignado_a ?? ''}

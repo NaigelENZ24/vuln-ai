@@ -19,7 +19,6 @@ function leerPreferencia(porDefecto) {
 export default function PanelInvitar({ equipoId, equipoVacio, onInvitada }) {
   const [abierto, setAbierto] = useState(() => leerPreferencia(equipoVacio))
   const [correo, setCorreo] = useState('')
-  const [rol, setRol] = useState('colaborador')
   const [github, setGithub] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -44,7 +43,7 @@ export default function PanelInvitar({ equipoId, equipoVacio, onInvitada }) {
     }
     setEnviando(true)
     setError('')
-    const { data, error: errorBase } = await crearInvitacion({ equipoId, correo, rol, github })
+    const { data, error: errorBase } = await crearInvitacion({ equipoId, correo, github })
     setEnviando(false)
     if (errorBase) {
       setError(errorBase)
@@ -86,13 +85,6 @@ export default function PanelInvitar({ equipoId, equipoVacio, onInvitada }) {
                 placeholder="persona@correo.com"
                 aria-invalid={Boolean(error) || undefined}
               />
-            </label>
-            <label className="eq-campo">
-              Rol
-              <select value={rol} onChange={(e) => setRol(e.target.value)}>
-                <option value="colaborador">Colaborador</option>
-                <option value="observador">Observador</option>
-              </select>
             </label>
             <label className="eq-campo eq-campo--ancho">
               Usuario de GitHub (opcional)

@@ -231,12 +231,12 @@ Una sola pestaña une los miembros, su carga y las invitaciones pendientes. Orde
    - Si el equipo aún no tiene miembros, aparece abierto.
 2. **Filtros:**
    - búsqueda por nombre, correo o GitHub;
-   - rol (colaboradores, observadores, invitaciones pendientes);
+   - miembros o invitaciones pendientes;
    - repositorio y rama;
    - periodo (7, 30 o 90 días);
    - **ordenar por**: más incidencias asignadas, más incidencias en su rama, más altas abiertas, más vencidas, más alertas sin respuesta, más resueltas, menor % en plazo, más días sin actividad o nombre.
 3. **Filtros rápidos** (combinables, con su conteo): con vencidas, con altas abiertas, en el límite 3/3, con estancadas, sin actividad 7+ días, sin GitHub vinculado. También «Limpiar filtros» y «Exportar CSV».
-4. **Tabla**, agrupada en «Quién es», «Carga actual» y «Rendimiento». Se ordena al hacer clic en el encabezado de cada columna. Incluye al observador, la fila «Sin asignar» y las invitaciones pendientes como filas propias.
+4. **Tabla**, agrupada en «Quién es», «Carga actual» y «Rendimiento». Se ordena al hacer clic en el encabezado de cada columna. Incluye la fila «Sin asignar» y las invitaciones pendientes como filas propias.
 5. Al final, los **destacados** (más incidencias, más vencidas, más alertas sin respuesta, más resueltas) y las **sugerencias para equilibrar la carga**.
 
 Los filtros se aplican en el navegador sobre los datos del equipo, que son pocos, y se guardan en la URL (`?orden=vencidas&f=con-vencidas`) para poder compartir la vista.
@@ -269,7 +269,7 @@ Todo va en `database/migracion_002_equipos.sql` (y siguientes), idempotente cuan
 | Tabla | Columnas principales |
 |---|---|
 | `equipos` | id, nombre, descripcion, creado_por, creado_en, hora_analisis, hora_recordatorios, frecuencia_alta_dias, frecuencia_media_dias, dias_escalamiento |
-| `miembros_equipo` | equipo_id, usuario_id, rol (`colaborador`/`observador`), github_usuario, frecuencia_correo, unido_en · PK (equipo_id, usuario_id) |
+| `miembros_equipo` | equipo_id, usuario_id, rol (siempre `colaborador`; ver migración 012), github_usuario, frecuencia_correo, unido_en · PK (equipo_id, usuario_id) |
 | `invitaciones` | id, equipo_id, correo, rol, github_usuario, codigo_hash, vence_en, aceptada_en, revocada, creada_por |
 | `ramas_vigiladas` | id, repositorio_id, rama, es_principal, ultimo_sha, ultimo_analisis_id, analisis_programado |
 | `incidencias` | id, repositorio_id, rama, huella, regla_id, archivo, linea_actual, titulo, severidad, explicacion_ia, recomendacion_ia, estado, motivo_cierre, asignado_a, fecha_limite, descarte_solicitado, motivo_descarte, veces_reabierta, primer_analisis_id, ultimo_analisis_id, resuelta_en, commit_correccion, corregida_por_github · UNIQUE (repositorio_id, rama, huella) |

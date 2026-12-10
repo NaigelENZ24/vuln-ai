@@ -31,7 +31,7 @@ def construir_contexto(equipo, miembros, ramas, incidencias, ahora=None):
         sev = Counter(i["severidad"] for i in mias)
         personas.append({
             "nombre": nombres[m["usuario_id"]], "rol": m["rol"], "github": m.get("github_usuario"),
-            "trabaja_en": [f"{nombre_repo[r]} · {elegidas.get(r) or principal[r]}" for r in principal] if m["rol"] == "colaborador" else [],
+            "trabaja_en": [f"{nombre_repo[r]} · {elegidas.get(r) or principal[r]}" for r in principal],
             "asignadas": len(mias), "altas": sev["alto"], "medias": sev["medio"], "bajas": sev["bajo"],
             "vencidas": sum(vencida(i) for i in mias),
             "altas_vencidas": sum(vencida(i) for i in mias if i["severidad"] == "alto"),
