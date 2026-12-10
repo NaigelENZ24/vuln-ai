@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="es">
+  <body>
+    <div id="saludo"></div>
+    <script>
+      // Toma el nombre de la URL y lo inserta como HTML (XSS)
+      const nombre = new URLSearchParams(location.search).get('nombre')
+      document.getElementById('saludo').innerHTML = 'Hola ' + nombre
+    </script>
+  </body>
+</html>

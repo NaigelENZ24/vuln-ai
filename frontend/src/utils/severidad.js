@@ -1,0 +1,9 @@
+import { SEVERIDADES } from '../constants/severidades.js'
+
+const A_UI = { critico: 'critica', alto: 'alta', medio: 'media', bajo: 'baja' }
+const ETIQUETAS = Object.fromEntries(SEVERIDADES.map((s) => [s.clave, s.etiqueta]))
+
+export const ORDEN_NIVEL = { critico: 0, alto: 1, medio: 2, bajo: 3 }
+
+export const claveUI = (nivel) => A_UI[nivel] ?? 'baja'
+export const etiquetaNivel = (nivel) => ETIQUETAS[claveUI(nivel)]
