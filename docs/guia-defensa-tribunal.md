@@ -1,6 +1,6 @@
 # Guía para la defensa ante el tribunal: Centinela
 
-Preguntas probables con su respuesta y **dónde está cada cosa en el código** para mostrarlo si te lo piden. Las rutas son relativas a la carpeta del proyecto (`vuln-ai/`) y los números de línea son los de la rama `lideres-equipo-y-rendimiento`. Si editas un archivo, las líneas pueden moverse: busca por el nombre de la función con `Ctrl+Shift+F` en VS Code.
+Preguntas probables con su respuesta y **dónde está cada cosa en el código** para mostrarlo si te lo piden. Las rutas son relativas a la carpeta del proyecto (`vuln-ai/`) y los números de línea son los de la rama `ajustes-presentacion`. Si editas un archivo, las líneas pueden moverse: busca por el nombre de la función con `Ctrl+Shift+F` en VS Code.
 
 ---
 
@@ -21,6 +21,65 @@ Preguntas probables con su respuesta y **dónde está cada cosa en el código** 
 | Contenedor de escaneo | sin red, solo lectura, 1 GB, 1 CPU, 256 procesos, 10 min | `scanner.py:9-14` |
 | Tablas / migraciones | 19 tablas, 8 tipos enumerados, 12 migraciones | `database/` |
 | Pruebas | 22 pruebas del servicio (unittest) y pruebas de la base en PostgreSQL aislado | `analyzer-service/tests/`, `database/pruebas/` |
+
+---
+
+## ⭐ Las 4 preguntas más importantes (y lo que te preguntarán después)
+
+### ⭐ 1. «¿Dónde y en qué archivo está la conexión con el modelo de IA?»
+
+**Respuesta:**
+> «Está en `analyzer-service/app/llm_service.py`. La función `generar` (línea 49) es la única puerta de entrada al modelo, y `_gemini` (línea 94) hace la llamada a Google Gemini con su SDK oficial. El proveedor, la lista de modelos y la clave se leen del archivo `.env` en `config.py` (líneas 17–19). Usamos `gemini-3.5-flash` con respaldo en dos modelos *flash-lite*: si uno falla, pasa al siguiente. Las instrucciones están en el mismo archivo: `SISTEMA_INTERPRETACION` (línea 15) y `REGLA_DATOS` (línea 10), que obliga a tratar el código como datos, no como órdenes.»
+
+**Lo que te pueden preguntar después:**
+- **«¿Dónde se llama a esa función durante un análisis?»** → En `pipeline.py:98`: `llm_service.interpretar(hallazgos)`, después del escaneo.
+- **«¿Qué datos exactamente se le envían?»** → `llm_service.py:110` (`_ficha`): regla, descripción, CWE, archivo, línea, severidad, confianza y hasta 800 caracteres del código. Solo de los 60 hallazgos más graves.
+- **«¿Cómo se asegura de que responda en el formato correcto?»** → Se le envía un esquema JSON obligatorio (`ESQUEMA_INTERPRETACION`, `llm_service.py:22`) y el sistema descarta las respuestas sobre hallazgos que no se le enviaron (`llm_service.py:137`).
+- **«¿Y si se cae Gemini o se agota la cuota?»** → Reintenta 3 veces (`llm_service.py:85-91`), luego pasa al siguiente modelo (`generar`, línea 49) y, si todos fallan, los hallazgos se guardan igual sin explicación (`pipeline.py:96-101`).
+- **«¿Se puede usar otro modelo?»** → Sí: con `LLM_PROVIDER=anthropic` usa Claude (`_anthropic`, `llm_service.py:62`). Solo cambia la configuración, no el código.
+- **«¿Dónde está la clave de la IA?»** → En `analyzer-service/.env` (`LLM_API_KEY`), que no se sube a GitHub. El navegador nunca la ve.
+- **«¿Dónde se usa para el chat?»** → `responder_chat` (`llm_service.py:162`), llamada desde `POST /chat` en `main.py:326`.
+
+### ⭐ 2. «¿Qué reglas usan Semgrep y Bandit?»
+
+**Respuesta:**
+> «Bandit usa sus propias reglas para Python, identificadas por códigos como B307, uso de `eval`, o B608, inyección SQL: son 75 en la versión 1.8.6. Semgrep usa los paquetes oficiales `p/javascript` (74 reglas), `p/django` (28) y `p/react` (4), que se descargan al construir la imagen Docker (`sandbox/Dockerfile.scanner`, línea 4). Además usa **4 reglas propias** de Centinela en `sandbox/reglas-centinela.yml`: HTML insertado en la página con datos del usuario (XSS), `SECRET_KEY` de Django escrita en el código, `DEBUG` activado y `ALLOWED_HOSTS` abierto. Se ejecutan en `scanner.py`: `ejecutar_bandit` en la línea 92 y `ejecutar_semgrep` en la 97.»
+
+**Lo que te pueden preguntar después:**
+- **«¿Por qué dos analizadores?»** → Bandit solo entiende Python; Semgrep cubre JavaScript, TypeScript, React y también Django. Juntos revisan el backend y el frontend de un proyecto.
+- **«¿Por qué crearon reglas propias?»** → Para cubrir huecos de los paquetes oficiales: por ejemplo, `innerHTML` con datos dinámicos en JavaScript puro, o configuraciones inseguras de `settings.py` en Django.
+- **«Muéstreme una regla propia.»** → Abre `sandbox/reglas-centinela.yml`: cada regla tiene un `id`, los lenguajes, la severidad, el mensaje en español, el CWE y el patrón de código que busca.
+- **«¿Cómo se analiza el JavaScript dentro de un HTML?»** → `scanner.py:48` (`extraer_scripts`) copia el contenido de cada `<script>` a un archivo `.js`, respetando los números de línea, para que Semgrep lo revise. El hallazgo apunta al `.html` original.
+- **«¿Cómo sabe la severidad?»** → La da cada regla: Bandit con HIGH/MEDIUM/LOW y Semgrep con ERROR/WARNING/INFO, que se traducen a alta, media o baja (`scanner.py:15-16`). La prioridad combina severidad y confianza (`scanner.py:115`).
+- **«¿Por qué las reglas se descargan al construir y no al analizar?»** → Porque al analizar el contenedor no tiene internet (`--network none`). Las reglas tienen que estar ya dentro de la imagen.
+- **«¿Qué pasa si Bandit y Semgrep detectan lo mismo?»** → Se guardan los dos hallazgos, porque son reglas distintas, y la IA tiene la instrucción de mencionarlos como uno solo en el resumen (`llm_service.py:15`).
+
+### ⭐ 3. «¿Cómo conectaron el envío de correos con Brevo?»
+
+**Respuesta:**
+> «Está en `analyzer-service/app/correo.py`. La función `enviar` (línea 136) hace una petición HTTP a la API de Brevo (`api.brevo.com/v3/smtp/email`) con la clave `BREVO_API_KEY` y el remitente verificado `CORREO_REMITENTE`, ambos del `.env` (`config.py`, líneas 23–24). En el mismo archivo están las plantillas: invitación, aviso de solicitud de líder, recordatorio y escalamiento. Las reglas de envío, como el máximo de un correo al día por persona, están en `recordatorios.py`.»
+
+**Lo que te pueden preguntar después:**
+- **«¿Por qué Brevo y no Gmail?»** → Brevo es un servicio de correo transaccional con plan gratuito y una API sencilla. Gmail limita los envíos automáticos y exige configurar contraseñas de aplicación. Así no usamos ninguna cuenta personal.
+- **«¿Qué correos envía el sistema?»** → Invitaciones a un equipo (`correo.py:18`), aviso al admin de una solicitud de líder (`correo.py:44`), recordatorios al colaborador (`correo.py:107`) y escalamiento al líder de lo vencido (`correo.py:123`).
+- **«¿Cuándo se envían los recordatorios?»** → Automáticamente cada día, a la hora que configura el equipo (`programador.py:48`), o a pedido con «Enviar ahora». Nunca más de uno al día por persona (`recordatorios.py:50`).
+- **«¿Los correos llevan código del repositorio?»** → No, nunca: solo el título, la ubicación y el plazo. Además, todo texto que viene del usuario se escapa con `html.escape`.
+- **«¿Qué pasa si no está configurado Brevo?»** → La aplicación funciona igual: las invitaciones se comparten copiando el enlace y las solicitudes se guardan sin aviso por correo (`correo.configurado()`, `correo.py:14`).
+- **«¿Dónde se registra lo que se envió?»** → En la tabla `notificaciones`, que se ve en la configuración del equipo, en el «Registro de envíos».
+
+### ⭐ 4. «¿Qué es la huella de la que hablan?»
+
+**Respuesta:**
+> «Es el identificador único de cada vulnerabilidad. Se calcula en `analyzer-service/app/incidencias.py`, en la función `asignar_huellas` (línea 18), como un **SHA-256 de la regla, el archivo y el código vulnerable, sin el número de línea**. Así, si el código se mueve, el sistema sabe que es la misma vulnerabilidad y no la duplica. Si la huella desaparece tras un commit, la vulnerabilidad se considera corregida. Eso es lo que comprueba "Ya la corregí, verificar" (`verificacion.py`).»
+
+**Lo que te pueden preguntar después:**
+- **«¿Por qué sin el número de línea?»** → Porque al editar el código las líneas se desplazan. Con la línea, cada cambio crearía una vulnerabilidad «nueva» duplicada.
+- **«¿Qué pasa si la misma línea vulnerable aparece dos veces en un archivo?»** → La huella incluye también el número de aparición (1, 2…), así que cada una es una incidencia distinta (`incidencias.py:25-26`).
+- **«¿Para qué más se usa la huella?»** → Para seguir cada incidencia entre análisis (crearla, actualizarla, reabrirla o resolverla, en `conciliar`, `incidencias.py:98`) y para **reutilizar la explicación de la IA** de una vulnerabilidad ya conocida sin volver a llamar al modelo (`incidencias.py:40`).
+- **«¿Por qué SHA-256?»** → Genera un identificador fijo y corto a partir de un texto de cualquier tamaño; dos vulnerabilidades distintas no producen la misma huella en la práctica.
+- **«¿Tiene alguna limitación?»** → Sí: un cambio solo de formato en la línea vulnerable (por ejemplo, renombrar una variable) cambia la huella. La incidencia se cerraría y el siguiente análisis la detectaría como nueva. La vulnerabilidad no se pierde, pero las métricas de «corregidas» quedan algo infladas. Mejorarlo comparando también el código cercano queda como trabajo futuro.
+- **«Muéstreme dónde se compara al verificar.»** → En `verificacion.py`, función `ejecutar` (línea 51): busca si alguna huella nueva es igual a `inc["huella"]`. Si no está, la marca resuelta.
+- **«¿Hay pruebas de esto?»** → Sí: `test_huella_no_depende_de_la_linea` en `analyzer-service/tests/test_basico.py`.
 
 ---
 
